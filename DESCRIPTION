@@ -1,0 +1,42 @@
+Package: BDCFMr
+Type: Package
+Title: Finds latent clusters and factors given the prespecified
+        settings
+Version: 0.1.0
+Authors@R: 
+    c(person(given = "Tsering",
+    family = "Dolkar",
+    email = "tdolkar@vt.edu",
+    role = c("aut", "cre")),
+    person(given = "Hwasoo",
+    family = "Shin",
+    role = "aut"),
+    person(given = "Allison",
+    family = "Tegge",
+    role = "aut",
+    comment = c(ORCID = "")),
+    person(given = "Marco",
+    family = "Ferreira",
+    role = "aut",
+    comment = c(ORCID = "0000-0002-4705-5661")))
+Maintainer: The package maintainer <tdolkar@vt.edu>
+Description: This package is built to find latent clusters and factors in high-dimensional multi-variate dataset.
+License: GPL (>= 2)
+Imports: mvtnorm, stats, tableone, LaplacesDemon, fastmatrix, Rcpp,
+        psych, ggplot2, ggalluvial, grDevices, utils, ggpubr, ggsci,
+        gridExtra, tidyr, dplyr, ggplotify, reshape2, patchwork,
+        english, expm
+LinkingTo: Rcpp, RcppArmadillo
+Encoding: UTF-8
+Roxygen: list(markdown = TRUE)
+RoxygenNote: 7.3.2
+Depends: R (>= 4.1.0)
+Suggests: JM, knitr, rmarkdown, formatR, rrBLUP, testthat (>= 3.0.0)
+Config/testthat/edition: 3
+VignetteBuilder: knitr
+NeedsCompilation: yes
+Packaged: 2025-12-13 03:23:57 UTC; tseringdolkar
+Author: Tsering Dolkar [aut, cre],
+  Hwasoo Shin [aut],
+  Allison Tegge [aut],
+  Marco Ferreira [aut] (<https://orcid.org/0000-0002-4705-5661>)

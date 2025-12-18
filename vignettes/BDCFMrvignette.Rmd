@@ -1,0 +1,381 @@
+---
+title: "BDCFMr Vignette"
+author: "Tsering Dolkar, Hwasoo Shin, Marco A. R. Ferreira, Allison N. Tegge"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{BDCFMr Vignette}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+header-includes:
+  - \usepackage{enumitem}
+  - \usepackage{amsmath}
+  - \usepackage{amssymb}
+  - \usepackage{amsthm}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>"
+)
+```
+
+```{r setup, echo=FALSE}
+library(knitr)
+
+# # Install and load JM if not already
+# install.packages("JM")
+library(JM)
+
+library(dplyr)
+```
+
+# Introduction
+
+`BDCFMr` is an R package designed for MCMC computations of Bayesian Dynamic Clustering Factor Model with regressors (BDCFMr). This vignette will guide you through the main functions and show you how to use them effectively.
+
+# Model Specification
+
+Consider an $R$-dimensional data vector $\mathbf{y}_{it}$ for subject $i$ at time $t$, where 
+$i = 1,\dots,S$ and $t= 1,\dots,T$. Thus, we have $n = S \times T$ observations for each of the $R$ variables. We want to reduce $R$ observed variables to $L$ latent variables using the factor model
+
+\begin{equation}
+       \mathbf{y}_{it} = \mathbf{B} \mathbf{x}_{it} + \mathbf{\epsilon}_{it}  \quad  \mathbf{\epsilon}_{it} \sim N(0, \mathbf{V}),\\ 
+\label{eq1}
+\end{equation}
+where $\mathbf{B}$ is an $R \times L$ factor loading matrix, and $\mathbf{x}_{it}$ is a longitudinal $L$-dimensional vector of common factors for subject $i$ at time $t$. We explain the data by combining this factor loading with common factors and offset with an error term $\mathbf{\epsilon}_{it}$. This $\mathbf{\epsilon}_{it}$ has a distribution of $\mathbf{\epsilon_{it}} \sim N(0, \mathbf{V})$ where $\mathbf{V} = diag(\sigma_1^2,\dots,\sigma_R^2)$. Previous literature has called $\sigma_1^2,\dots,\sigma_R^2$ either idiosyncratic variances or uniqueness. In this paper, we call idiosyncratic variances as uniquenesses. The factor loadings matrix is associated with how much of the variance in an observed variable is explained by a latent variable. To ensure identifiability of the model, we assume that the factor loading matrix $\mathbf{B}$ follows a hierarchical structural constraint such that
+
+\[ \mathbf{B}
+= 
+\begin{bmatrix}
+    1 & 0 & 0 & \dots  & 0 \\
+    b_{2,1} & 1 & 0 & \dots  & 0 \\
+    b_{3,1} & b_{3,2} & 1 & \dots & 0\\
+    \vdots & \vdots & \vdots & \ddots & \vdots \\
+    b_{L,1} & b_{L,2} & b_{L,3} & \dots & 1\\
+    b_{L+1,1} & b_{L+1,2} & b_{L+1,3} & \dots & b_{L+1,L}\\
+    \vdots & \vdots & \vdots & \ddots & \vdots \\
+    b_{R,1} & b_{R,2} & b_{R,3} & \dots  & b_{R,L}
+\end{bmatrix}
+\] 
+
+\vspace{5pt}
+
+As can be seen from the given structure, we assume the factor loadings $\mathbf{B}$ is a lower triangular matrix with main diagonal elements set to 1 and that the order of the variables is chosen carefully to preserve the properties of the hierarchical structural constraint \citep{PradoFerreiraWest2021, aguilar1999bayesian}.
+
+If subject $i$ belongs to cluster $j$ at time $t$, then $Z_{it} = j$ and $\mathbf{x}_{it}$ follows a multivariate Gaussian distribution with mean vector $\mu_j$ and covariance matrix $\Omega_j$, that is
+$\mathbf{x}_{it}|Z_{it} = j \sim N(\mathbf{\mu}_j, \mathbf{\Omega}_j)$. The probability of being assigned to cluster $j$ at time $1$ is $p_{j} = P(Z_{i1} = j)$. In addition, the probability to transition from state $l$ at time $t-1$ to state $j$ at time $t$ is $q_{lj} = P(Z_{it} = j | Z_{i,t-1}= l) \quad t=2,\dots,T$. Thus, let $\mathbf{Q}$ be the $G \times G$ matrix of transition probabilities with the element in row $l$ and column $j$ be $q_{lj}$. To make our model identifiable, in addition to the hierarchical structural constraint on $\mathbf{B}$ discussed before, we assume the first cluster has a diagonal covariance matrix $\mathbf{\Omega}_j$.
+
+# Loading the Package
+
+To begin, load `BDCFMr`. You can install it with `devtools::install_github("tdolkar/BDCFMr")` if it's on GitHub or `install.packages("BDCFMr")` if it's on CRAN.
+
+```{R}
+library(BDCFMr)
+```
+
+# Basic Functionality
+
+The main function in `BDCFMr` are `BDCFMr_MH_R()`, `BDCFMr_MH_cpp()`, `BDCFMr_optim_R()` or `BDCFMr_optim_cpp()`. It applies Bayesian Dynamic Clustering Factor Model with regressors on a dataset with a pre-specified number of cluster and factor.
+
+
+# Additional Features
+
+In addition to `BDCFMr_MH_R()`, `BDCFMr_MH_cpp()`, `BDCFMr_optim_R()` and `BDCFMr_optim_cpp()`, the package includes other key functions or features that add value to the package;
+
+#. `simulated.hmmr.data` to simulate data set,
+#. `BDCFMr_Infc` to find information criterion for model selection,
+#. `BDCFMr_DIC` to find Deviance Information Criterion, which uses two components: the deviance (a measure of model fit) and a penalty for model complexity,
+#. `data_model_exploration()` to find how original variables and subjects over time are stratified by cluster, 
+#. `pairwise_cluster_comparison()` to find a matrix indicating which pairs of subgroup means are significantly different from one another for each variable,
+#. `Q_significance` to find the significance of the transition probability matrix,
+#. `label_swap()` to return relabeling of `BDCFM` assigned cluster, and (?) 
+#. `misclassrate()` to return the misclassification rate of `BDCFMr` (?). 
+
+
+A few visualization functions are also included in the package; 
+
+1) `ggplot_B.trace()` 
+2) `ggplot_B.CI()` 
+3) `ggplot_cluster.alluvial()` 
+4) `ggplot_init.prob.trace()` 
+5) `ggplot_init.prob.density()` 
+6) `ggplot_mu.density()` 
+7) `ggplot_Omega.density()` 
+8) `ggplot_beta.trace()`
+9) `ggplot_beta.CI()`
+10) `ggplot_beta.CI1()`
+11) `ggplot_beta.CI2()`
+12) `ggplot_beta.heatmap()`
+13) `ggplot_Q.heatmap_bdcfmr()` 
+14) `ggplot_sigma2.CI()`
+15) `ggplot_tau.CI()` 
+16å) `ggplot_Zit.heatmap_bdcfmr()`  
+
+
+# Simulated Data Example
+
+We simulate a dataset with $S=200$ subjects, $R=20$ variables, $T=5$ time points, $G=2$ clusters, and $L=2$ factors. The $200$ subjects at the first time point will be randomly assigned to one of the $2$ clusters with probability $\mathbf{p} = (0.61, 0.39)$. Then in the subsequent time points, subjects transition among clusters according to the probability transition matrix 
+
+\[
+\mathbf{\beta}_{jg,0} = 
+\begin{bmatrix}
+    1.5\\
+    -0.5\\
+\end{bmatrix},
+\mathbf{\beta}_{jg,1} = 
+\begin{bmatrix}
+    1\\
+    -0.8\\
+\end{bmatrix}
+\]
+
+The true mean vectors of each cluster are $\mathbf{\mu}_1 = (7, 4)$, $\mathbf{\mu}_2 = (-7, -3)$. The true cluster covariance matrices are
+\[ \mathbf{\Omega}_1
+= 
+\begin{bmatrix}
+    1.9 & 0\\
+    0 & 1.1\\
+\end{bmatrix}
+, \mathbf{\Omega}_2
+= 
+\begin{bmatrix}
+    2 & 0.4\\
+    0.4 & 2\\
+\end{bmatrix},\\
+\] 
+
+To simulate the dataset described thus far, we will use `simulated.hmmr.data` function.
+
+```{R}
+
+S=200
+times=5
+R=20
+L=2
+G=2
+n.reg=1
+
+model.init.prob = c(0.61, 0.39)
+
+model.means = matrix(c(7, 4,
+                       -7, -3), byrow=T,nrow=G)
+
+model.omega = array(NA,dim=c(G,L,L))
+for(g in 1:G) model.omega[g,,] = diag(L)
+Omega1<-rbind(c(1.9,0),c(0,1.1))
+Omega2<-diag(sqrt(c(2,2)))%*%matrix(c(1,0.2,0.2,1),L,L)%*%
+  diag(sqrt(c(2,2)))
+Omega12<-array(0,c(G, L, L))
+Omega12[1,,]<-Omega1
+Omega12[2,,]<-Omega2
+model.omega = Omega12
+
+
+model.taus <- c(0.25, 0.20)
+model.sigmaV = rep(.1, R)
+model.B = NA
+
+model.Q <- NA
+alpha.mat <- matrix(c(1.5, 
+                      0.5), byrow=T, nrow=G)
+model.alpha <- array(as.vector(alpha.mat), dim=c(G,(G-1),1))
+
+beta.mat <- matrix(c(1,
+                     1), byrow=T, nrow=G)
+model.beta <- array(as.vector(beta.mat), dim=c(G,(G-1),(1+n.reg)))
+beta.comb <- array(c(model.alpha, model.beta), dim=c(G,(G-1),(1+n.reg)))
+
+R.it <- array(NA, dim=c(S, times, (1+n.reg)))
+for(i in 1:S){
+  for(t in 1:times){
+    R.it[i,t,]<-c(1, sample(c(0,1), size=n.reg, replace = T, prob=c(0.5, 0.5)))
+  }
+}
+
+set.seed(5432169)
+
+sim.data = simulated.hmmr.data(S,times,R,L,G,n.reg,model.init.prob,model.means,
+                    model.omega,model.sigmaV,model.taus,model.B,
+                    model.Q,beta.comb,R.it)
+
+```
+
+
+
+```{R}
+
+seq <- variable.reorder(sim.data$data,S,times,R,L,G,covariance=T,fa=F,scale=F,
+                        permutation.out = T)
+seq$sequence
+
+data <- seq$data
+```
+
+Here, we demonstrate how `BDCFMr` can be used to perform an analysis on this simulated dataset. We have two alternative functions for this; `BDCFMr_MH_cpp` or `BDCFMr_MH_R` and `BDCFMr_optim_cpp` or `BDCFMr_optim_R`. All of these functions are functionally equivalent and perform the same task. However, the CPP implementation executes significantly faster than its R counterpart. 
+
+```{R}
+
+n.iter <- 10000
+tic <- Sys.time()
+simBDCFM <- BDCFMr_MH_cpp(data, R.it, S = S, times = times, R = R, L = L, G = G,
+                          n.reg=n.reg, n.iter = n.iter, thin = 10, intercept=T,
+                          covariance = T, method="fa")
+toc <- Sys.time()
+run.time <- toc - tic
+
+permutation <- label_swap(simBDCFM, model.means)
+```
+
+Upon completion of the MCMC sampling, we proceed to analyze the results through various visualizations. We begin by examining the trace plots to assess convergence. As a first step, we examine the trace plot corresponding to the estimates of the initial probabilities to assess their convergence.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_init.prob.trace(simBDCFM)
+```
+
+Subsequently, we focus on the trace plot of the factor loading estimates for Variable 6, as a representative example from the set of 20 observed variables.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_B.trace(simBDCFM, variable = 6)
+```
+
+We can also look at the trace plot of the regressors coefficient estimates to assess the convergence.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_beta.trace(simBDCFM)
+```
+
+We visualize the coefficient estimates multiple ways to examine the different relations between data and regressors and analyse the significance of the regressors. One of the visualizations we can look at is the following credible intervals 1 and 2 of coefficients for intercept and regressors respectively. 
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_beta.CI1(simBDCFM, add.fig = F)
+```
+
+The following plot is credible intervals 2 of regressors coefficients. On the x-axis, the three digit notation represents the subgroup transitions and the unique regressors. Specifically, the first digit is the subgroup the subject is transitioning from, the second digit is the subgroup the subject is transitioning to, and the third digit is the unique regressor marker.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_beta.CI2(simBDCFM, add.fig = F)
+```
+
+We also examine the heatmap of the estimated regressors coefficient. Each panel (e.g., “Subgroup Transitions for Coefficient 0” and “Coefficient 1”) corresponds to a different regression coefficient (or covariate effect) in the model. Coefficient 0 is the intercept term — the baseline log-odds of transitioning from one subgroup to another when all covariates are 0. Coefficient 1 is the effect of a covariate on the log-odds of transitioning between subgroups. So the darker the color in one direction, the stronger the effect (positive or negative) for that coefficient.
+
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_beta.heatmap(simBDCFM, intercept =T, add.fig = F)
+```
+
+
+We also examine the heatmap of the estimated subgroup transition probabilities, which facilitates a clearer observation of underlying trends and patterns.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_Q.heatmap_bdcfmr(simBDCFM, R.it=R.it, r.level=c(0,1))
+```
+
+While not visualization, we can test the significance of the regressors with the following function.
+
+```{R}
+sig <- Q_significance(simBDCFM, R.it=R.it, r.level=c(0,1))
+
+sig[,,1]
+
+```
+
+Additionally, we examine the credible interval plot for the factor loadings to investigate the potential latent variables that elucidate the interrelationships among the original variables.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+names <- paste0("V",seq$sequence)
+ggplot_B.CI(simBDCFM, var.names = names)
+```
+
+We also examine the plot of initial probability estimates to identify the subgroup to which a subject is most likely to be assigned at the first time point.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_init.prob.density(simBDCFM,add.legend= T)
+```
+
+The posterior density plot of the cluster means is useful for evaluating how each subgroup is positioned along a given factor and for distinguishing between subgroups based on their factor-specific characteristics.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_mu.density(simBDCFM, add.legend = T)
+```
+
+The following figure presents the posterior density plot of the variance estimates for the $L$ factors.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_Omega.density(simBDCFM, group.select = 1)
+```
+
+The credible interval plot of the $\tau$ estimates provides insight into the variances associated with the factor loadings.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_tau.CI(simBDCFM)
+```
+
+The credible interval plot for the uniqueness estimates is useful for identifying which variables have a larger proportion of their variance that is not accounted for by the common factors shared with other variables.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_sigma2.CI(simBDCFM)
+```
+
+The heatmap displays the posterior probabilities of subgroup assignment for each observation. The columns represent the subgroups, while the rows correspond to the $S \times T$ observations. Darker shades indicate higher probabilities of assignment to a given subgroup.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_Zit.heatmap_bdcfmr(simBDCFM)
+```
+
+
+The alluvial plot of subgroup assignments for the $S$ subjects across $T$ time points is useful for visualizing how subjects transition between subgroups over time.
+
+```{R, fig.width = 6, fig.height = 6, fig.align = "center"}
+ggplot_cluster.alluvial(simBDCFM)
+```
+
+In the following code chunk, multiple models are fitted and evaluated to identify the optimal configuration. In this example, we assume the true number of clusters to be four and the number of latent factors to be three. Models are fitted across a range of three to five clusters and two to four factors. Model selection is performed using the Information Criterion. As a first step, we implement a loop to generate MCMC samples, each consisting of 5000 iterations.
+
+```{R, results = "hide"}
+set.seed(5432169)
+n.iter <- 5000
+
+simBDCFM_cpp.IC <- matrix(NA, 2, 2)
+current <- 0
+
+for(g in 2:3){
+  for(l in 2:3){
+    cat("BDCFMr with clusters = ", g, " factors = ", l, "\n")
+    current <- current + 1
+
+    tic <- Sys.time()
+    simBDCFM_cpp <- BDCFMr_MH_cpp(data, R.it, S = S, times = times, R = R, L = L,
+                                  G = G, n.reg=n.reg, n.iter = n.iter, thin = 10,
+                                  intercept=T, covariance = T, method="fa")
+    toc <- Sys.time()
+    run.time <- toc - tic
+    cat("Run time:", run.time, "\n")
+    
+    
+    simBDCFM_cpp.IC[current] <- BDCFMr_Infc(data, R.it, simBDCFM_cpp, threshold = 0.05, 
+                                     covariance = T)
+    
+  }
+}
+```
+
+We now evaluate the model through information criterion, wherein smaller value indicates better performance. The result of the 4 models is in the table below.
+
+```{R}
+
+simBDCFM_cpp.IC <- as.data.frame(simBDCFM_cpp.IC)
+rownames(simBDCFM_cpp.IC) <- paste(2:3, "Factors" )
+colnames(simBDCFM_cpp.IC) <- paste(2:3, "Clusters")
+
+kable(simBDCFM_cpp.IC)
+```
+
+
+# Conclusion
+
+This vignette has provided an overview of `BDCFMr` and its main functions. For further details, refer to the function documentation or the package's README file.
+
+
+
+
