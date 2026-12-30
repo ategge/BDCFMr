@@ -29,6 +29,7 @@ arma::mat simulate_hmmr_Z(List attributes, List parm){
   arma::mat newZ(S, times);
 
   int tt = 0;
+  int tnext = 1;   // moving from tt to tt+1 uses the regressors at tt+1, as in the beta update and the IC
   for(int i = 0; i < S; i++){
     arma::mat Xt = X.slice(tt);
     arma::vec Xnow = arma::conv_to<arma::vec>::from(Xt.row(i));
@@ -49,16 +50,18 @@ arma::mat simulate_hmmr_Z(List attributes, List parm){
         logdx(l) = R::dnorm(Xnow_d, mu_l_d, sqrt(Omega_l_d), true);
       }
     }
-    arma::vec logZit_aux = logdx + log(init_prob) + log(Qextract3(attributes, Q, i, tt, static_cast<int>(Z(i,tt+1)-1)));
+    arma::vec logZit_aux = logdx + log(init_prob) + log(Qextract3(attributes, Q, i, tnext, static_cast<int>(Z(i,tt+1)-1)));
     double maxlogZit_aux = max(logZit_aux);
     arma::vec Zit_aux = exp(logZit_aux-maxlogZit_aux);
     Zit_aux = Zit_aux / sum(Zit_aux);
     NumericVector Zsamp = Rcpp::sample(onetoG, 1, false, wrap(Zit_aux));
     newZ(i, tt) = Zsamp(0);
+    Z(i, tt) = Zsamp(0);   // later visits must see this new value (as in the R version)
   }
 
 
   for(int tt = 1; tt < times-1; tt++){
+    int tnext = tt + 1;
     for(int i = 0; i < S; i++){
       arma::mat Xt = X.slice(tt);
       arma::vec Xnow = arma::conv_to<arma::vec>::from(Xt.row(i));
@@ -80,12 +83,13 @@ arma::mat simulate_hmmr_Z(List attributes, List parm){
         }
       }
       // arma::vec Zit_aux = dx % conv_to<vec>::from(Q.row(Z(i,tt-1)-1)) % conv_to<vec>::from(Q.col(Z(i,tt+1)-1));
-      arma::vec logZit_aux = logdx + log(Qextract4(attributes, Q, i, tt, static_cast<int>(Z(i,tt-1)-1))) + log(Qextract3(attributes, Q, i, tt, static_cast<int>(Z(i,tt+1)-1)));
+      arma::vec logZit_aux = logdx + log(Qextract4(attributes, Q, i, tt, static_cast<int>(Z(i,tt-1)-1))) + log(Qextract3(attributes, Q, i, tnext, static_cast<int>(Z(i,tt+1)-1)));
       double maxlogZit_aux = max(logZit_aux);
       arma::vec Zit_aux = exp(logZit_aux-maxlogZit_aux);
       Zit_aux = Zit_aux / sum(Zit_aux);
       NumericVector Zsamp = Rcpp::sample(onetoG, 1, false, as<NumericVector>(wrap(Zit_aux)));
       newZ(i, tt) = Zsamp(0);
+      Z(i, tt) = Zsamp(0);   // later visits must see this new value (as in the R version)
     }
   }
 
@@ -116,6 +120,7 @@ arma::mat simulate_hmmr_Z(List attributes, List parm){
     Zit_aux = Zit_aux / sum(Zit_aux);
     NumericVector Zsamp = Rcpp::sample(onetoG, 1, false, as<NumericVector>(wrap(Zit_aux)));
     newZ(i, tt) = Zsamp(0);
+    Z(i, tt) = Zsamp(0);   // later visits must see this new value (as in the R version)
   }
 
   return newZ;
